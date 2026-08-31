@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Valence — A Chemistry Ascent</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #EDE9DF;
+    --ink-dim: #9BA3AC;
+    --ink-faint: #5C6570;
+    --bg: #12161A;
+    --bg-raised: #1A2027;
+    --bg-card: #1E252C;
+    --line: #2A323B;
+    --good: #5FBE8C;
+    --bad: #D96C6C;
+
+    --k-color: #4FB477;
+    --l-color: #E8935B;
+    --m-color: #A187E0;
+    --n-color: #5AA9E6;
+    --o-color: #E6607A;
+    --p-color: #D9B24C;
+    --q-color: #45C4B0;
+    --r-color: #B8763D;
+    --s-color: #7B8AA0;
+    --tier-color: var(--k-color);
+    --tier-color-dim: rgba(79,180,119,0.14);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  body {
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(79,180,119,0.05), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(161,135,224,0.05), transparent 40%);
+  }
+
+  .stage {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Source Serif 4', serif;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  /* ---------- Header / brand ---------- */
+  .brand {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 44px;
+  }
+  .brand-mark {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-mark svg { flex-shrink: 0; }
+  .brand-name {
+    font-size: 1.5rem;
+    letter-spacing: 0.01em;
+  }
+  .brand-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+  }
+  .score-pill {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--ink-dim);
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    padding: 6px 14px;
+  }
+
+  /* ---------- Tier select screen ---------- */
+  .intro-copy {
+    color: var(--ink-dim);
+    line-height: 1.65;
+    font-size: 0.98rem;
+    max-width: 52ch;
+    margin-bottom: 36px;
+  }
+
+  .shell-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .shell-card {
+    position: relative;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 22px 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.1s ease;
+    text-align: left;
+  }
+  .shell-card:not(.locked):hover {
+    border-color: var(--shell-color);
+    transform: translateX(2px);
+  }
+  .shell-card.locked {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .shell-glyph {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 1.5px solid var(--shell-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--shell-color);
+  }
+  .shell-info { flex: 1; }
+  .shell-name {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .shell-desc {
+    color: var(--ink-dim);
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  .shell-status {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--shell-color);
+    white-space: nowrap;
+  }
+  .shell-status.locked-text { color: var(--ink-faint); }
+
+  /* ---------- Quiz screen ---------- */
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .tier-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--tier-color);
+    border: 1px solid var(--tier-color);
+    border-radius: 100px;
+    padding: 5px 12px;
+  }
+  .electron-track {
+    display: flex;
+    gap: 6px;
+  }
+  .electron {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--line);
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .electron.filled {
+    background: var(--tier-color);
+  }
+  .electron.current {
+    box-shadow: 0 0 0 3px var(--tier-color-dim);
+  }
+
+  .question-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--tier-color);
+    border-radius: 4px;
+    padding: 30px 28px;
+    margin-bottom: 22px;
+  }
+  .topic-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--tier-color);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 14px;
+  }
+  .question-text {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1.22rem;
+    line-height: 1.5;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .option-btn {
+    text-align: left;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 15px 18px;
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--tier-color);
+    background: var(--bg-card);
+  }
+  .option-btn:disabled { cursor: default; }
+  .option-key {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--ink-faint);
+    flex-shrink: 0;
+    padding-top: 1px;
+  }
+  .option-btn.correct {
+    border-color: var(--good);
+    background: rgba(95,190,140,0.08);
+  }
+  .option-btn.correct .option-key { color: var(--good); }
+  .option-btn.incorrect {
+    border-color: var(--bad);
+    background: rgba(217,108,108,0.08);
+  }
+  .option-btn.incorrect .option-key { color: var(--bad); }
+  .option-btn.dimmed { opacity: 0.45; }
+
+  .feedback {
+    background: var(--bg-raised);
+    border-radius: 4px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--ink-dim);
+    border-left: 3px solid var(--ink-faint);
+  }
+  .feedback.correct { border-left-color: var(--good); }
+  .feedback.incorrect { border-left-color: var(--bad); }
+  .feedback-verdict {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .feedback.correct .feedback-verdict { color: var(--good); }
+  .feedback.incorrect .feedback-verdict { color: var(--bad); }
+
+  .next-btn {
+    align-self: flex-end;
+    background: var(--tier-color);
+    color: #12161A;
+    border: none;
+    border-radius: 4px;
+    padding: 12px 22px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .next-btn:hover { filter: brightness(1.08); }
+
+  /* ---------- Results screen ---------- */
+  .result-wrap {
+    text-align: center;
+    padding-top: 30px;
+  }
+  .result-ring {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 26px;
+    border-radius: 50%;
+    border: 3px solid var(--tier-color);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .result-pct {
+    font-family: 'Source Serif 4', serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--tier-color);
+  }
+  .result-frac {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+    margin-top: 2px;
+  }
+  .result-title {
+    font-size: 1.4rem;
+    margin-bottom: 10px;
+  }
+  .result-msg {
+    color: var(--ink-dim);
+    font-size: 0.95rem;
+    max-width: 44ch;
+    margin: 0 auto 32px;
+    line-height: 1.6;
+  }
+  .result-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .btn-secondary, .btn-primary {
+    border-radius: 4px;
+    padding: 12px 22px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border: 1px solid var(--line);
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--ink);
+  }
+  .btn-secondary:hover { border-color: var(--tier-color); }
+  .btn-primary {
+    background: var(--tier-color);
+    color: #12161A;
+    border: none;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+
+  .footnote {
+    margin-top: auto;
+    padding-top: 40px;
+    text-align: center;
+    color: var(--ink-faint);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+  }
+
+  @media (max-width: 480px) {
+    .stage { padding: 32px 16px 60px; }
+    .question-card { padding: 24px 18px; }
+    .shell-card { padding: 18px; gap: 14px; }
+    .shell-glyph { width: 46px; height: 46px; font-size: 0.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage"></div>
+
+<script>
+/* ===================== CONTENT ===================== */
+
+const TIERS = [
+  {
+    id: 'gcse',
+    shell: 'K',
+    name: 'GCSE Chemistry',
+    desc: 'Atomic structure, bonding, the periodic table, and reaction fundamentals.',
+    color: 'var(--k-color)',
+    colorVar: '--k-color',
+    dimVar: 'rgba(79,180,119,0.14)',
+  },
+  {
+    id: 'degree',
+    shell: 'L',
+    name: 'Degree Chemistry',
+    desc: 'Thermodynamics, kinetics, quantum orbitals, mechanisms, and spectroscopy.',
+    color: 'var(--l-color)',
+    colorVar: '--l-color',
+    dimVar: 'rgba(232,147,91,0.14)',
+  },
+  {
+    id: 'doctorate',
+    shell: 'M',
+    name: 'Doctorate Chemistry',
+    desc: 'Molecular orbital theory, pericyclic reactions, DFT, and research-level mechanism.',
+    color: 'var(--m-color)',
+    colorVar: '--m-color',
+    dimVar: 'rgba(161,135,224,0.14)',
+  },
+  {
+    id: 'postdoc',
+    shell: 'N',
+    name: 'Postdoctoral Frontiers',
+    desc: 'MOFs, click and bioorthogonal chemistry, cryo-EM, photoredox, and CRISPR mechanism.',
+    color: 'var(--n-color)',
+    colorVar: '--n-color',
+    dimVar: 'rgba(90,169,230,0.14)',
+  },
+  {
+    id: 'pi',
+    shell: 'O',
+    name: 'Principal Investigator',
+    desc: 'Organocatalysis, molecular machines, solid-state batteries, and computational drug design.',
+    color: 'var(--o-color)',
+    colorVar: '--o-color',
+    dimVar: 'rgba(230,96,122,0.14)',
+  },
+  {
+    id: 'nobel',
+    shell: 'P',
+    name: 'Nobel Frontier',
+    desc: "Chemistry's landmark breakthroughs, from ozone depletion to protein design with AI.",
+    color: 'var(--p-color)',
+    colorVar: '--p-color',
+    dimVar: 'rgba(217,178,76,0.14)',
+  },
+  {
+    id: 'grand',
+    shell: 'Q',
+    name: 'Grand Challenges',
+    desc: 'Nitrogen fixation, artificial photosynthesis, the origin of life, and chemical space.',
+    color: 'var(--q-color)',
+    colorVar: '--q-color',
+    dimVar: 'rgba(69,196,176,0.14)',
+  },
+  {
+    id: 'extreme',
+    shell: 'R',
+    name: 'Extreme & Astrochemistry',
+    desc: 'Interstellar molecules, superheavy elements, metallic hydrogen, and life beyond Earth.',
+    color: 'var(--r-color)',
+    colorVar: '--r-color',
+    dimVar: 'rgba(184,118,61,0.14)',
+  },
+  {
+    id: 'method',
+    shell: 'S',
+    name: 'Frontiers of Method',
+    desc: 'Quantum computing, self-driving labs, generative molecular design, and mechanochemistry.',
+    color: 'var(--s-color)',
+    colorVar: '--s-color',
+    dimVar: 'rgba(123,138,160,0.14)',
+  }
+];
+
+const QUESTIONS = {
+  gcse: [
+    { topic: 'Atomic structure', q: 'What is the atomic number of an element equal to?', options: ['Protons plus neutrons', 'The number of protons in the nucleus', 'Electrons in the outer shell only', 'Mass number minus proton number'], correct: 1, exp: 'The atomic number is defined as the number of protons in the nucleus. In a neutral atom this also equals the number of electrons.' },
+    { topic: 'Atomic structure', q: 'Which subatomic particle carries no electrical charge?', options: ['Proton', 'Electron', 'Neutron', 'Ion'], correct: 2, exp: 'Neutrons are electrically neutral, protons are positive, and electrons are negative.' },
+    { topic: 'Periodic table', q: 'Group 1 elements are commonly known as:', options: ['Halogens', 'Alkali metals', 'Noble gases', 'Transition metals'], correct: 1, exp: 'Group 1 elements — lithium, sodium, potassium and so on — are the alkali metals, all having one outer electron.' },
+    { topic: 'Bonding', q: 'In ionic bonding, what happens to electrons?', options: ['They are shared equally', 'They are shared unequally', 'They are transferred from one atom to another', 'They are delocalised across metal ions'], correct: 2, exp: 'Ionic bonding involves the transfer of electrons, creating oppositely charged ions that attract each other electrostatically.' },
+    { topic: 'Bonding', q: 'Which type of bonding is described by a "sea of delocalised electrons"?', options: ['Ionic', 'Covalent', 'Metallic', 'Hydrogen bonding'], correct: 2, exp: 'Metallic bonding consists of positive metal ions held together by a surrounding sea of delocalised electrons, which also explains conductivity.' },
+    { topic: 'Moles', q: 'What is the molar mass of CO₂? (Ar: C = 12, O = 16)', options: ['28 g/mol', '44 g/mol', '32 g/mol', '16 g/mol'], correct: 1, exp: 'CO₂ has one carbon (12) and two oxygens (16 × 2 = 32), giving 12 + 32 = 44 g/mol.' },
+    { topic: 'Tests for gases', q: 'Which gas turns limewater cloudy?', options: ['Oxygen', 'Hydrogen', 'Carbon dioxide', 'Chlorine'], correct: 2, exp: 'Carbon dioxide reacts with the calcium hydroxide in limewater to form insoluble calcium carbonate, causing the cloudiness.' },
+    { topic: 'Rates of reaction', q: 'What does increasing temperature generally do to the rate of a reaction?', options: ['Decreases it', 'Increases it', 'Has no effect', 'Always stops it'], correct: 1, exp: 'Higher temperature gives particles more kinetic energy, increasing collision frequency and the proportion with energy above the activation energy.' },
+    { topic: 'Energy changes', q: 'Which of the following is an exothermic process?', options: ['Melting ice', 'Combustion', 'Evaporation', 'Thermal decomposition'], correct: 1, exp: 'Combustion releases energy to the surroundings as heat and light, making it exothermic. The other three are endothermic.' },
+    { topic: 'Acids and bases', q: 'What is the pH of a neutral solution at 25 °C?', options: ['0', '7', '14', '1'], correct: 1, exp: 'A pH of 7 indicates a neutral solution, where hydrogen ion and hydroxide ion concentrations are equal.' },
+    { topic: 'Electrolysis', q: 'Electrolysis of molten lead bromide produces what at the cathode?', options: ['Bromine', 'Lead', 'Oxygen', 'Hydrogen'], correct: 1, exp: 'Positive ions (Pb²⁺) migrate to the negative cathode and are reduced there, depositing molten lead.' },
+    { topic: 'Organic chemistry', q: 'What is the general formula for alkanes?', options: ['CₙH₂ₙ', 'CₙH₂ₙ₊₂', 'CₙH₂ₙ₋₂', 'CₙHₙ'], correct: 1, exp: 'Alkanes are saturated hydrocarbons following CₙH₂ₙ₊₂, since every carbon is fully bonded to hydrogen or other carbons via single bonds.' },
+    { topic: 'Tests for ions', q: 'Which test confirms the presence of chloride ions in solution?', options: ['Add sodium hydroxide', 'Add barium chloride', 'Add silver nitrate solution', 'Add limewater'], correct: 2, exp: 'Silver nitrate reacts with chloride ions to form a white precipitate of silver chloride.' },
+    { topic: 'Periodic table', q: 'Going down Group 7 (the halogens), reactivity:', options: ['Increases', 'Decreases', 'Stays the same', 'Changes randomly'], correct: 1, exp: 'Reactivity decreases down Group 7 because the outer electrons are further from the nucleus and more shielded, making it harder to gain an electron.' },
+    { topic: 'Acids and bases', q: 'A neutralisation reaction between an acid and an alkali, producing a salt and water, is classed as a:', options: ['Redox reaction', 'Acid-base reaction', 'Precipitation reaction', 'Thermal decomposition'], correct: 1, exp: 'Neutralisation is an acid-base reaction: H⁺ ions from the acid combine with OH⁻ ions from the alkali to form water.' }
+  ],
+  degree: [
+    { topic: 'Thermodynamics', q: 'Which equation relates Gibbs free energy, enthalpy and entropy?', options: ['G = H + TS', 'G = H − TS', 'G = H / TS', 'G = TS − H'], correct: 1, exp: 'The Gibbs free energy equation, ΔG = ΔH − TΔS, determines spontaneity by combining enthalpy and entropy contributions.' },
+    { topic: 'Kinetics', q: 'According to the Arrhenius equation, raising temperature increases the rate constant mainly by:', options: ['Lowering the activation energy', 'Increasing the fraction of molecules with energy ≥ Eₐ', 'Increasing the pre-exponential factor A', 'Reducing collision frequency'], correct: 1, exp: 'Temperature enters the exponential term of the Arrhenius equation, sharply increasing the fraction of molecules with sufficient energy to react.' },
+    { topic: 'Quantum chemistry', q: 'Which quantum number describes the shape of an atomic orbital?', options: ['Principal quantum number, n', 'Azimuthal quantum number, l', 'Magnetic quantum number, mₗ', 'Spin quantum number, mₛ'], correct: 1, exp: 'The azimuthal (angular momentum) quantum number l determines orbital shape: s, p, d, f correspond to l = 0, 1, 2, 3.' },
+    { topic: 'Equilibrium', q: 'The pH of a buffer solution is estimated using:', options: ['The Henderson–Hasselbalch equation', 'The Nernst equation', 'The Arrhenius equation', 'The Clausius–Clapeyron equation'], correct: 0, exp: 'Henderson–Hasselbalch, pH = pKₐ + log([A⁻]/[HA]), relates buffer pH to the ratio of conjugate base to weak acid.' },
+    { topic: 'Mechanisms', q: 'The SN2 mechanism proceeds via:', options: ['A planar carbocation intermediate', 'Backside attack with inversion of configuration', 'Front-side attack with retention', 'A radical intermediate'], correct: 1, exp: 'SN2 is a single concerted step where the nucleophile attacks from the side opposite the leaving group, inverting stereochemistry (Walden inversion).' },
+    { topic: 'Spectroscopy', q: 'In ¹H NMR, a triplet signal typically arises from coupling to how many equivalent neighbouring protons?', options: ['1', '2', '3', '4'], correct: 1, exp: 'By the n+1 rule, a signal split into a triplet (3 peaks) comes from coupling to 2 equivalent adjacent protons.' },
+    { topic: 'Electrochemistry', q: 'The Nernst equation relates cell potential to:', options: ['Temperature and the concentrations of reactants and products', 'Pressure alone', 'Volume alone', 'Time'], correct: 0, exp: 'The Nernst equation, E = E° − (RT/nF) ln Q, shows how cell potential depends on temperature and the reaction quotient of concentrations.' },
+    { topic: 'Coordination chemistry', q: 'Crystal field theory explains the colour of transition metal complexes through:', options: ['Ligand exchange rates', 'd-orbital splitting and d–d electron transitions', 'Covalent bond formation alone', 'Changes in ionic radius'], correct: 1, exp: 'Ligands split the d orbitals into different energy levels; visible light promotes electrons between them, and the absorbed wavelength gives the complex its colour.' },
+    { topic: 'Periodicity', q: 'First ionisation energy generally increases across a period because:', options: ['Atomic radius increases', 'Nuclear charge increases while shielding stays similar', 'Nuclear charge decreases', 'A new electron shell is added'], correct: 1, exp: 'Across a period, protons are added to the nucleus while electrons enter the same shell, so increasing nuclear charge pulls electrons in more tightly without much extra shielding.' },
+    { topic: 'Mechanisms', q: 'Which best describes an E1 elimination mechanism?', options: ['Concerted, one step, bimolecular', 'Stepwise, proceeding via a carbocation intermediate', 'Requires a strong, bulky base', 'Backside attack on the leaving group'], correct: 1, exp: 'E1 is a two-step process: the leaving group departs first to form a carbocation, then a base removes a proton to form the alkene.' },
+    { topic: 'Equilibrium', q: 'The equilibrium constant K is related to the standard Gibbs free energy change by:', options: ['ΔG° = −RT ln K', 'ΔG° = RT ln K', 'ΔG° = −RT / K', 'ΔG° = nFE°'], correct: 0, exp: 'ΔG° = −RT ln K links thermodynamics to equilibrium position: a very negative ΔG° corresponds to a large K.' },
+    { topic: 'Spectroscopy', q: 'Which spectroscopic technique primarily probes molecular vibrations?', options: ['UV-Vis spectroscopy', 'Infrared (IR) spectroscopy', 'NMR spectroscopy', 'Mass spectrometry'], correct: 1, exp: 'IR spectroscopy detects the absorption of infrared light by molecular bond vibrations, identifying functional groups from characteristic frequencies.' },
+    { topic: 'Equilibrium', q: "Le Chatelier's principle predicts that increasing pressure on a gaseous equilibrium shifts it toward the side with:", options: ['More moles of gas', 'Fewer moles of gas', 'No shift occurs', 'Always the products'], correct: 1, exp: 'Increasing pressure favours the side with fewer gas molecules, since the system shifts to reduce the total number of particles and relieve the pressure increase.' },
+    { topic: 'Coordination chemistry', q: 'A strong-field ligand such as CN⁻ typically produces a:', options: ['High-spin complex', 'Low-spin complex', 'Complex with no d-orbital splitting', 'Tetrahedral geometry in all cases'], correct: 1, exp: 'Strong-field ligands cause large d-orbital splitting, making it energetically favourable for electrons to pair in the lower set rather than occupy the higher set, giving a low-spin configuration.' },
+    { topic: 'Kinetics', q: 'The rate-determining step of a multi-step reaction mechanism is:', options: ['The fastest step', 'The slowest step, which controls the overall rate', 'Always the final step', 'The step with the lowest activation energy'], correct: 1, exp: 'Because the overall reaction can proceed no faster than its slowest step, that step determines the observed rate law.' }
+  ],
+  doctorate: [
+    { topic: 'MO theory', q: 'In molecular orbital theory, what is the bond order of O₂?', options: ['1', '2', '3', '0'], correct: 1, exp: 'Filling the MO diagram for O₂ gives a bond order of 2, and the presence of two unpaired electrons in the π* orbitals correctly predicts its paramagnetism.' },
+    { topic: 'Computational chemistry', q: 'Hartree–Fock theory fails to fully account for:', options: ['Electron exchange energy', 'Electron correlation energy', 'The kinetic energy of electrons', 'Nuclear–electron attraction'], correct: 1, exp: 'Hartree–Fock treats each electron as moving in the averaged field of the others, capturing exchange but omitting instantaneous electron correlation, which post-HF and DFT methods aim to recover.' },
+    { topic: 'Computational chemistry', q: 'Density Functional Theory (DFT) is fundamentally based on:', options: ['Directly solving the many-electron Schrödinger equation', 'The Hohenberg–Kohn theorems relating electron density to energy', 'Classical mechanics', 'Perturbation theory alone'], correct: 1, exp: 'The Hohenberg–Kohn theorems establish that the ground-state energy is a unique functional of the electron density, underpinning all of DFT.' },
+    { topic: 'Pericyclic reactions', q: 'The Woodward–Hoffmann rules govern the stereochemical outcome of:', options: ['SN2 reactions', 'Pericyclic reactions', 'Radical chain reactions', 'Simple acid–base reactions'], correct: 1, exp: 'Woodward–Hoffmann rules use orbital symmetry conservation to predict whether pericyclic reactions (cycloadditions, electrocyclic reactions, sigmatropic shifts) proceed thermally or photochemically, and with what stereochemistry.' },
+    { topic: 'Pericyclic reactions', q: 'A thermally allowed [4+2] cycloaddition, such as the Diels–Alder reaction, is classified as:', options: ['Suprafacial–suprafacial', 'Antarafacial–antarafacial', 'Suprafacial–antarafacial', 'Non-concerted, so the classification does not apply'], correct: 0, exp: 'The Diels–Alder reaction is a thermally allowed, suprafacial–suprafacial [4+2] process, consistent with the Woodward–Hoffmann selection rules for a system with 4n+2 electrons.' },
+    { topic: 'Inorganic chemistry', q: 'The Jahn–Teller effect describes:', options: ['Simple splitting of d orbitals in an octahedral field', 'Geometric distortion of a complex in a degenerate electronic state to lower its energy', 'Spin-orbit coupling in heavy elements', 'General ligand field stabilisation energy'], correct: 1, exp: 'The Jahn–Teller theorem states that a non-linear molecule in a degenerate electronic state will distort to remove the degeneracy and lower its overall energy, commonly seen in Cu(II) octahedral complexes.' },
+    { topic: 'Enzyme kinetics', q: 'In the Michaelis–Menten model, Vmax is reached when:', options: ['Substrate concentration is very low', 'The enzyme is fully saturated with substrate', 'Product inhibits the enzyme', 'Enzyme concentration is zero'], correct: 1, exp: 'Vmax represents the maximum rate, achieved when substrate concentration is high enough that essentially all enzyme active sites are occupied.' },
+    { topic: 'Organometallic chemistry', q: 'Oxidative addition at a metal centre typically:', options: ['Increases the oxidation state and coordination number of the metal by two', 'Decreases the oxidation state of the metal', 'Removes a ligand from the metal', 'Is always thermodynamically irreversible'], correct: 0, exp: 'Oxidative addition inserts a metal into a substrate bond (e.g. H–H or C–X), raising both its formal oxidation state and coordination number by two — a key step in catalytic cycles like hydrogenation.' },
+    { topic: 'Statistical mechanics', q: 'The partition function in statistical mechanics is used to calculate:', options: ['Only the ground-state energy of a system', 'Macroscopic thermodynamic properties from microscopic states', 'Reaction mechanisms directly', 'Molecular geometry directly'], correct: 1, exp: 'The partition function sums over all accessible microstates weighted by their Boltzmann factors, and from it quantities like internal energy, entropy, and free energy can be derived.' },
+    { topic: 'Spectroscopy', q: 'The Laporte selection rule in electronic spectroscopy forbids transitions that:', options: ['Change the spin multiplicity', 'Do not change parity (g→g or u→u)', 'Involve any change in orbital', 'Only occur in non-centrosymmetric molecules'], correct: 1, exp: 'The Laporte rule forbids electronic transitions between orbitals of the same parity in centrosymmetric molecules, which is why many d–d transitions in octahedral complexes are weak, gaining intensity only through vibronic coupling.' },
+    { topic: 'Spectroscopy', q: 'The NMR coupling constant J is independent of:', options: ['The strength of the applied magnetic field', 'The dihedral angle (Karplus relationship)', 'The number of bonds between coupled nuclei', 'Hybridisation of the coupled atoms'], correct: 0, exp: 'Unlike chemical shift, J is measured in Hz and does not scale with the spectrometer field strength, which is how coupled peaks are distinguished from chemical-shift-driven overlaps at different field strengths.' },
+    { topic: 'Inorganic chemistry', q: 'Spin-crossover complexes switch between high-spin and low-spin states in response to:', options: ['Temperature, pressure, or light', 'Only changes in chemical composition', 'Only pH changes', 'Covalent bond breaking'], correct: 0, exp: 'Spin-crossover occurs in complexes where the energy difference between high- and low-spin states is small enough that external stimuli like temperature, pressure, or light can switch the electronic configuration.' },
+    { topic: 'Asymmetric synthesis', q: 'Asymmetric synthesis using chiral catalysts is primarily designed to control:', options: ['Reaction rate only', 'Enantioselectivity, favouring one enantiomer', 'Regioselectivity only', 'Only the thermodynamic stability of the product'], correct: 1, exp: 'Chiral catalysts create an asymmetric environment that favours formation of one enantiomer over its mirror image, essential in pharmaceutical synthesis where enantiomers can have very different biological effects.' },
+    { topic: 'Kinetics', q: 'The steady-state approximation in reaction kinetics assumes that:', options: ['Reactant concentration stays constant throughout', 'The concentration of a reactive intermediate remains approximately constant over time', 'The reaction has reached full equilibrium', 'Rate constants do not depend on temperature'], correct: 1, exp: 'The steady-state approximation assumes a highly reactive intermediate is formed and consumed at nearly equal rates, keeping its concentration low and roughly constant, which simplifies complex rate law derivations.' },
+    { topic: 'Computational chemistry', q: 'In DFT, the exchange-correlation functional is:', options: ['Known exactly for all systems', 'An approximation, since its exact form is unknown', 'Unnecessary for accurate results', 'Only relevant when studying transition metals'], correct: 1, exp: 'The exact exchange-correlation functional exists in principle but is unknown; practical DFT relies on approximations (LDA, GGA, hybrid functionals) whose quality varies by system, which is why functional choice matters so much.' }
+  ],
+  postdoc: [
+    { topic: 'MOFs', q: 'What are the two structural components that make up a metal-organic framework (MOF)?', options: ['Metal ions or clusters linked by organic ligands', 'Silica tetrahedra linked by oxygen bridges', 'Amino acids linked by peptide bonds', 'Metal oxides linked by hydrogen bonds'], correct: 0, exp: 'MOFs are built from metal ion or cluster nodes connected by organic linker molecules, forming crystalline structures with large, ordered pores — work recognised by the 2025 Nobel Prize in Chemistry.' },
+    { topic: 'Click chemistry', q: 'The copper-catalysed azide-alkyne cycloaddition (CuAAC), a hallmark "click" reaction, forms which product?', options: ['An amide bond', 'A 1,2,3-triazole ring', 'An ester linkage', 'A disulfide bridge'], correct: 1, exp: 'CuAAC joins an azide and a terminal alkyne into a stable 1,2,3-triazole ring, fast and near-quantitatively, which is why click reactions are so widely used to bolt molecules together.' },
+    { topic: 'Bioorthogonal chemistry', q: 'Bioorthogonal reactions are designed to:', options: ['Occur only outside living cells', 'Proceed selectively inside living systems without interfering with native biochemistry', 'Require high temperatures to proceed', 'Only work with radioactive isotopes'], correct: 1, exp: "Bioorthogonal chemistry, recognised in the 2022 Nobel Prize, enables labelling and tracking biomolecules inside living cells without disrupting the cell's own chemistry." },
+    { topic: 'Targeted protein degradation', q: 'A PROTAC (proteolysis-targeting chimera) works by:', options: ["Directly inhibiting an enzyme's active site", "Recruiting a target protein to the cell's ubiquitin-proteasome machinery for degradation", 'Binding DNA to block transcription', 'Blocking a cell surface receptor'], correct: 1, exp: 'PROTACs are bifunctional molecules that bring a target protein close to an E3 ubiquitin ligase, tagging it for destruction by the proteasome rather than merely blocking its activity.' },
+    { topic: 'Catalysis', q: 'In single-atom catalysis, catalytic activity arises from:', options: ['Bulk metal nanoparticles', 'Individually dispersed metal atoms anchored to a support', 'Homogeneous metal complexes in solution only', 'Enzyme cofactors'], correct: 1, exp: 'Single-atom catalysts isolate individual metal atoms on a support, maximising atom efficiency and giving each atom a distinct, often highly active and selective coordination environment.' },
+    { topic: 'Photoredox catalysis', q: 'Photoredox catalysts typically initiate reactions by:', options: ['Absorbing visible light to generate excited states capable of single-electron transfer', 'Absorbing UV light to break covalent bonds homolytically only', 'Providing a large excess of protons', "Lowering the reaction's overall entropy"], correct: 0, exp: 'A photoexcited photoredox catalyst becomes both a better oxidant and a better reductant, enabling single-electron transfer steps that open up radical pathways under mild visible-light conditions.' },
+    { topic: 'Structural biology', q: 'Cryo-electron microscopy determines biomolecular structures by:', options: ['Growing crystals and diffracting X-rays through them', 'Rapidly freezing samples in vitreous ice and imaging with an electron beam', 'Measuring nuclear spin relaxation', 'Firing a laser and analysing fluorescence lifetimes'], correct: 1, exp: 'Cryo-EM flash-freezes samples in a thin layer of glass-like ice, preserving their native structure so an electron beam can image them without the need for crystallisation.' },
+    { topic: 'Protein engineering', q: 'Directed evolution improves enzyme function by:', options: ['Designing the ideal sequence computationally with no experimental testing', 'Iterative rounds of mutation and selection for a desired trait', 'Only removing amino acids that are catalytically inactive', 'Cloning the wild-type gene without modification'], correct: 1, exp: "Directed evolution mimics natural selection in the lab: introduce mutations, screen for the desired improvement, and repeat, without needing to fully understand the enzyme's mechanism in advance." },
+    { topic: 'Computational chemistry', q: 'Machine-learned interatomic potentials in computational chemistry aim to:', options: ['Replace quantum mechanical calculations entirely with no loss of accuracy', 'Approximate the potential energy surface with near-quantum accuracy at much lower computational cost', 'Only work for single-atom systems', 'Eliminate the need for any training data'], correct: 1, exp: 'These models are trained on quantum mechanical reference data to reproduce potential energy surfaces accurately, letting researchers simulate much larger systems and longer timescales than direct quantum methods allow.' },
+    { topic: 'Process chemistry', q: 'A key advantage of continuous flow chemistry over traditional batch synthesis is:', options: ['It always produces racemic mixtures', 'Improved heat and mass transfer, enabling safer handling of hazardous intermediates', 'It cannot be automated', 'It requires larger reaction volumes'], correct: 1, exp: 'The small channel dimensions in flow reactors give excellent heat and mass transfer, allowing precise control of fast or hazardous reactions that would be difficult or dangerous to run in bulk.' },
+    { topic: 'Gene editing', q: 'In CRISPR-Cas9 gene editing, the guide RNA functions to:', options: ['Directly cut the DNA itself', 'Direct the Cas9 enzyme to a specific complementary DNA sequence for cleavage', 'Repair the DNA after cutting', 'Replace the need for any protein component'], correct: 1, exp: 'This mechanism, developed by Charpentier and Doudna and recognised by the 2020 Nobel Prize, uses a programmable guide RNA to direct the Cas9 nuclease precisely to a target DNA sequence.' },
+    { topic: 'Synthetic biology', q: 'Orthogonal translation systems in synthetic biology are used to:', options: ['Remove all amino acids from a protein', 'Incorporate non-natural amino acids into proteins at specific sites', 'Prevent any protein synthesis', 'Only work in cell-free extracts'], correct: 1, exp: "By pairing an engineered tRNA and synthetase that don't cross-react with the cell's native machinery, researchers can site-specifically install amino acids beyond nature's standard twenty." },
+    { topic: 'Supramolecular chemistry', q: 'Host-guest chemistry primarily relies on which type of interaction to bind a guest molecule?', options: ['Covalent bond formation', 'Non-covalent interactions such as hydrogen bonding, van der Waals forces, and electrostatics', 'Ionic bond formation exclusively', 'Metallic bonding'], correct: 1, exp: 'Host-guest complexes assemble and disassemble reversibly through weak, non-covalent forces, which is what gives supramolecular systems their responsive, dynamic character.' },
+    { topic: 'Molecular electronics', q: 'A proposed application of spin-crossover complexes in molecular electronics is:', options: ['Permanent, non-switchable magnets', 'Molecular-scale memory or switching elements exploiting the bistable spin states', 'Superconducting wires', 'Replacing all silicon semiconductors industrially'], correct: 1, exp: 'Because SCO complexes can be flipped reversibly between two distinguishable electronic states, they are studied as candidates for molecular-scale data storage and switches.' },
+    { topic: 'Biocatalysis', q: 'Engineered enzymes used industrially for biocatalytic synthesis are often optimised primarily for:', options: ['Reduced selectivity to broaden substrate scope', 'Improved stability, activity, and selectivity under process conditions', 'Elimination of any catalytic activity', 'Random, unoptimised behaviour'], correct: 1, exp: 'Industrial biocatalysts are engineered so they remain active and selective under the temperatures, solvents, and concentrations required for large-scale, economically viable synthesis.' }
+  ],
+  pi: [
+    { topic: 'Green chemistry', q: 'Atom economy in green chemistry measures:', options: ['The number of atoms in a molecule', 'The proportion of reactant atoms incorporated into the desired product', 'The cost of raw materials', 'The number of reaction steps only'], correct: 1, exp: 'A high atom economy means most of the mass of the starting materials ends up in the useful product rather than as waste by-products, one of the core green chemistry principles.' },
+    { topic: 'Catalysis', q: 'Organocatalysis, recognised by the 2021 Nobel Prize in Chemistry (List and MacMillan), uses which type of catalyst?', options: ['Small organic molecules without metal atoms', 'Transition metal complexes exclusively', 'Enzymes only', 'Inorganic acids only'], correct: 0, exp: 'Organocatalysts are small, metal-free organic molecules that can catalyse reactions with high selectivity, offering a cheaper and often more environmentally friendly alternative to metal catalysts.' },
+    { topic: 'Molecular machines', q: 'Rotaxanes and catenanes, central to the field of molecular machines, are characterised by:', options: ['Covalent bonds linking all components rigidly', 'Mechanically interlocked molecular components held together without covalent bonds between them', 'Ionic lattices', 'Purely electrostatic assemblies with no defined structure'], correct: 1, exp: 'These structures are held together purely by their interlocked topology — a ring threaded onto an axle, for instance — which is what makes controlled, reversible motion between components possible.' },
+    { topic: 'Computational drug design', q: 'Molecular docking in computational drug design is used to:', options: ['Synthesise the final drug molecule directly', "Predict how a small molecule binds within a protein's active site", "Measure a drug's toxicity in animal trials", 'Replace all experimental testing'], correct: 1, exp: "Docking algorithms predict the preferred orientation and binding affinity of a candidate molecule within a target protein's binding site, helping prioritise compounds before synthesis and testing." },
+    { topic: 'Energy storage', q: 'A key advantage of solid-state batteries over conventional lithium-ion batteries with liquid electrolytes is:', options: ['Lower energy density always', 'Reduced flammability risk due to the absence of a liquid, volatile electrolyte', 'They cannot use lithium at all', 'They require no separator'], correct: 1, exp: 'Replacing the flammable liquid electrolyte with a solid one removes a major safety hazard and can also enable higher energy densities, though manufacturing solid-state cells at scale remains challenging.' },
+    { topic: 'Quantum materials', q: 'Superconducting qubits used in some quantum computers require operation at:', options: ['Room temperature', 'Extremely low, near-absolute-zero temperatures', 'High pressure only', 'High temperature plasma conditions'], correct: 1, exp: 'Superconducting qubits must be cooled to millikelvin temperatures to maintain the superconducting state and minimise thermal noise that would otherwise destroy fragile quantum information.' },
+    { topic: 'AI in chemistry', q: 'AI-based retrosynthesis tools primarily assist chemists by:', options: ['Physically running reactions autonomously with no chemist involvement', 'Proposing plausible synthetic routes by working backward from a target molecule to available starting materials', 'Replacing the need for any reaction mechanism knowledge', 'Only predicting NMR spectra'], correct: 1, exp: 'Trained on large reaction databases, these models suggest disconnection strategies and precursor molecules, giving chemists candidate routes to evaluate rather than a fully automated synthesis.' },
+    { topic: 'Protein design', q: 'Computational protein design, as recognised in the 2024 Nobel Prize in Chemistry (David Baker), enables scientists to:', options: ['Only study naturally occurring proteins', 'Design entirely new proteins with functions not found in nature', 'Eliminate the need for any experimental validation', 'Predict DNA sequences directly'], correct: 1, exp: 'Baker\'s methods allow researchers to design novel protein sequences and structures from scratch, engineering proteins for functions — like binding a specific target — that evolution never produced.' },
+    { topic: 'Nanomedicine', q: 'Lipid nanoparticles used in mRNA vaccine delivery primarily function to:', options: [ "Directly edit the patient's genome", 'Protect and deliver fragile mRNA into cells for translation', 'Provide the antigen protein directly, without any RNA', 'Act as a preservative only'], correct: 1, exp: 'Lipid nanoparticles encapsulate the mRNA, shielding it from degradation and helping it cross the cell membrane so the cell\'s own machinery can translate it into the antigen protein.' },
+    { topic: 'Synthetic methodology', q: 'C-H activation chemistry is significant because it allows chemists to:', options: ['Only break C=C double bonds', 'Functionalise traditionally unreactive C-H bonds directly, streamlining synthesis', 'Remove all hydrogen atoms from a molecule permanently', 'Convert all organic molecules to inorganic salts'], correct: 1, exp: 'C-H bonds are ubiquitous but generally unreactive; catalysts that selectively activate them let chemists install new functional groups directly, skipping several traditional pre-functionalisation steps.' },
+    { topic: 'Electrosynthesis', q: 'Electrochemical synthesis offers an advantage over traditional stoichiometric redox reagents mainly because:', options: ['Electrons themselves act as the redox reagent, reducing stoichiometric chemical waste', 'It always requires more toxic reagents', 'It cannot be used for organic molecules', 'It eliminates the need for any solvent'], correct: 0, exp: "Using an applied electric current to drive oxidation or reduction avoids the need for stoichiometric chemical oxidants or reductants, often making the process cleaner and easier to control." },
+    { topic: 'Atmospheric chemistry', q: 'The 1995 Nobel Prize in Chemistry recognised work explaining the mechanism by which:', options: ['Greenhouse gases warm the atmosphere', 'Chlorofluorocarbons (CFCs) catalytically destroy stratospheric ozone', 'Acid rain forms from sulfur dioxide alone', 'Photosynthesis fixes atmospheric carbon'], correct: 1, exp: 'Crutzen, Molina, and Rowland were recognised for explaining how CFC-derived chlorine radicals catalytically break down ozone in a chain reaction, work foundational to the Montreal Protocol.' },
+    { topic: 'Chemical biology', q: 'Fluorescent protein tags, such as GFP-based reporters, are primarily used to:', options: ['Directly kill target cells', 'Visualise and track proteins or cellular processes in living systems', 'Replace the need for any microscope', 'Only function in bacteria'], correct: 1, exp: 'By fusing a fluorescent protein to a target of interest, researchers can watch where and when that protein is expressed or how it moves within a living cell in real time.' },
+    { topic: 'Isotope tracing', q: 'Stable isotope labelling (e.g., using ¹³C or ¹⁵N) in metabolic studies allows researchers to:', options: ["Increase a molecule's radioactivity for imaging", 'Trace the pathway of specific atoms through a biochemical or reaction network', 'Permanently alter the chemical reactivity of a molecule', 'Replace the need for mass spectrometry entirely'], correct: 1, exp: 'Because stable isotopes are chemically almost identical to the common isotope but distinguishable by mass, labelled atoms can be followed through a metabolic or reaction pathway using mass spectrometry or NMR.' },
+    { topic: 'Structural methods', q: 'Solid-state NMR is particularly valuable for studying:', options: ['Only small molecules in dilute solution', 'Insoluble or non-crystalline materials, such as membrane proteins or amorphous solids, unsuitable for solution NMR or X-ray crystallography', 'Only gaseous samples', 'Reaction rates in real time exclusively'], correct: 1, exp: 'Solid-state NMR can probe local structure and dynamics in samples that cannot be crystallised or dissolved, filling a gap left by the two other major structural techniques.' }
+  ],
+  nobel: [
+    { topic: 'Nobel Prize 2025', q: 'The 2025 Nobel Prize in Chemistry was awarded for the development of:', options: ['mRNA vaccine technology', 'Metal-organic frameworks', 'CRISPR gene editing', 'Quantum dots'], correct: 1, exp: 'Susumu Kitagawa, Richard Robson, and Omar Yaghi shared the 2025 prize for developing MOFs, porous crystalline materials assembled from metal nodes and organic linkers.' },
+    { topic: 'Nobel Prize 2024', q: 'The 2024 Nobel Prize in Chemistry was shared between David Baker and which pair from Google DeepMind, for protein structure prediction?', options: ['Demis Hassabis and John Jumper', 'Geoffrey Hinton and Yann LeCun', 'Fei-Fei Li and Andrew Ng', 'Yoshua Bengio and Ilya Sutskever'], correct: 0, exp: "Hassabis and Jumper were recognised for AlphaFold, an AI model that solved the decades-old problem of predicting a protein's 3D structure from its amino acid sequence." },
+    { topic: 'Nobel Prize 2024', q: "What did David Baker's share of the 2024 Nobel Prize in Chemistry specifically recognise?", options: ['Protein structure prediction using AI', 'Computational design of entirely new proteins not found in nature', 'The discovery of the double helix', 'The invention of PCR'], correct: 1, exp: "Baker's half of the prize was for computational protein design — building novel protein structures and functions from scratch, rather than predicting existing ones." },
+    { topic: 'Nobel Prize 2023', q: 'The 2023 Nobel Prize in Chemistry, awarded to Bawendi, Brus, and Ekimov, recognised the discovery and development of:', options: ['Graphene', 'Quantum dots', 'Fullerenes', 'Carbon nanotubes'], correct: 1, exp: 'Quantum dots are nanoparticles so small that quantum confinement effects make their optical and electronic properties tunable simply by changing their size.' },
+    { topic: 'Nobel Prize 2022', q: 'The 2022 Nobel Prize in Chemistry, shared by Bertozzi, Meldal, and Sharpless, was awarded for developing:', options: ['Green fluorescent protein', 'Click chemistry and bioorthogonal chemistry', 'The polymerase chain reaction', 'X-ray crystallography methods'], correct: 1, exp: 'Their work established fast, selective "click" reactions and extended them into living systems as bioorthogonal chemistry, tools now widely used across chemistry and biology.' },
+    { topic: 'Nobel Prize 2021', q: 'The 2021 Nobel Prize in Chemistry, awarded to Benjamin List and David MacMillan, recognised the development of:', options: ['Enzyme engineering', 'Asymmetric organocatalysis', 'Lithium-ion batteries', 'CRISPR-Cas9'], correct: 1, exp: 'List and MacMillan independently developed small organic molecules as catalysts for asymmetric synthesis, avoiding the need for metal or enzyme catalysts.' },
+    { topic: 'Nobel Prize 2020', q: 'The 2020 Nobel Prize in Chemistry, awarded to Emmanuelle Charpentier and Jennifer Doudna, recognised the development of:', options: ['A method for genome editing (CRISPR-Cas9)', 'The first synthetic vaccine', 'A new class of antibiotics', 'mRNA sequencing technology'], correct: 0, exp: 'Charpentier and Doudna developed CRISPR-Cas9 as a precise, programmable tool for editing DNA in living cells, transforming genetic research and biotechnology.' },
+    { topic: 'Nobel Prize 2019', q: 'The 2019 Nobel Prize in Chemistry, shared by Goodenough, Whittingham, and Yoshino, was for the development of:', options: ['Solar photovoltaic cells', 'Lithium-ion batteries', 'Hydrogen fuel cells', 'Supercapacitors'], correct: 1, exp: 'Their work created the lightweight, rechargeable lithium-ion battery now powering everything from phones to electric vehicles.' },
+    { topic: 'Nobel Prize 2019', q: "Akira Yoshino's key contribution to the lithium-ion battery, recognised in the 2019 Nobel Prize, was:", options: ['Discovering lithium as an element', 'Replacing a reactive lithium metal anode with a safer carbon-based material', 'Inventing the first electric vehicle', 'Developing the first solid electrolyte'], correct: 1, exp: "Yoshino replaced Whittingham's reactive lithium metal anode with petroleum coke, producing the first safe, commercially viable lithium-ion battery." },
+    { topic: 'Nobel Prize 2016', q: 'The 2016 Nobel Prize in Chemistry, awarded to Sauvage, Stoddart, and Feringa, recognised the design and synthesis of:', options: ['Molecular machines', 'The first artificial enzyme', 'Room-temperature superconductors', 'Self-healing polymers'], correct: 0, exp: 'Their work on interlocked and rotor-based molecular structures, such as rotaxanes and molecular motors, laid the foundation for machines built at the molecular scale.' },
+    { topic: 'Nobel Prize 1995', q: 'The 1995 Nobel Prize in Chemistry, awarded to Crutzen, Molina, and Rowland, explained the atmospheric chemistry behind:', options: ['The greenhouse effect', 'Stratospheric ozone depletion by chlorofluorocarbons', 'Photochemical smog formation only', 'The carbon cycle'], correct: 1, exp: 'Their work traced how CFCs released into the atmosphere break down and catalytically destroy stratospheric ozone, directly informing the Montreal Protocol.' },
+    { topic: 'Nobel Prize 2014', q: 'The 2014 Nobel Prize in Chemistry recognised the development of:', options: ['Super-resolution fluorescence microscopy', 'The scanning tunnelling microscope', 'Mass spectrometry for large biomolecules', 'NMR imaging'], correct: 0, exp: 'Eric Betzig, Stefan Hell, and William Moerner were recognised for developing super-resolved fluorescence microscopy, which bypassed the traditional diffraction limit of light.' },
+    { topic: 'Nobel Prize 2017', q: 'Which technique, recognised by the 2017 Nobel Prize in Chemistry, allows biological molecules to be studied at high resolution without crystallisation?', options: ['X-ray crystallography', 'Cryo-electron microscopy', 'Mass spectrometry', 'Circular dichroism'], correct: 1, exp: 'Jacques Dubochet, Joachim Frank, and Richard Henderson were recognised for developing cryo-electron microscopy for high-resolution structure determination of biomolecules in solution.' },
+    { topic: 'Nobel Prize 2018', q: 'The 2018 Nobel Prize in Chemistry recognised the harnessing of evolution to develop enzymes and antibodies, an approach known as:', options: ['Genome sequencing', 'Directed evolution', 'Recombinant DNA technology', 'Site-directed mutagenesis alone'], correct: 1, exp: 'Frances Arnold was recognised for the directed evolution of enzymes, while George Smith and Gregory Winter were recognised for phage display of peptides and antibodies.' },
+    { topic: 'Nobel Prize themes', q: 'What common thread links the 2020 (CRISPR), 2018 (directed evolution), and 2024 (protein design) Nobel Prizes in Chemistry?', options: ['All three involve harnessing or engineering biological molecules and systems as chemical tools', 'All three were awarded to physicists working in chemistry departments', 'All three concern purely inorganic materials', 'All three predate the field of biochemistry'], correct: 0, exp: 'Chemistry increasingly overlaps with biology: these prizes reflect a broader trend of treating proteins, genomes, and enzymes as programmable chemical systems rather than purely biological curiosities.' }
+  ],
+  grand: [
+    { topic: 'Nitrogen fixation', q: 'The industrial Haber-Bosch process fixes atmospheric nitrogen at high temperature and pressure, while some bacteria achieve the same feat under ambient conditions using:', options: ['A single copper ion', 'The iron-molybdenum cofactor of nitrogenase', 'Sunlight-driven photolysis alone', 'Simple hydrogen gas without any catalyst'], correct: 1, exp: "Nitrogenase's FeMo-cofactor can reduce N2 to ammonia at ambient temperature and pressure, motivating research into biomimetic catalysts that could one day replace the energy-intensive Haber-Bosch process." },
+    { topic: 'Superconductivity', q: 'The widely publicised 2023 claim that LK-99 was a room-temperature, ambient-pressure superconductor was ultimately:', options: ['Confirmed and now used commercially', 'Found to result from ferromagnetic impurities, not superconductivity', 'Confirmed only at extremely high pressure', 'Withdrawn before any testing occurred'], correct: 1, exp: 'Follow-up studies traced the levitation and resistivity anomalies to a structural phase transition in copper sulfide impurities, not to genuine superconductivity, and the claim did not survive independent replication.' },
+    { topic: 'Protein dynamics', q: 'Despite breakthroughs like AlphaFold in predicting static protein structures, a major remaining challenge is:', options: ['Determining the amino acid sequence of a protein', 'Capturing how proteins move, fold, and change conformation dynamically over time', 'Synthesizing any peptide bond', 'Identifying which atoms are carbon versus nitrogen'], correct: 1, exp: 'A single predicted structure is a snapshot; understanding the dynamic conformational changes proteins undergo during function remains a much harder, actively researched problem.' },
+    { topic: 'Origin of life', q: 'The RNA world hypothesis proposes that early life relied primarily on RNA because RNA can:', options: ['Only store genetic information, nothing else', 'Both store genetic information and catalyse chemical reactions', 'Only function as a structural protein', 'Replicate without any chemical bonds'], correct: 1, exp: 'Unlike DNA, RNA can fold into shapes that catalyse reactions (as ribozymes), making it a plausible single molecule that could have both stored information and driven early biochemistry.' },
+    { topic: 'Plastics recycling', q: 'Chemical "upcycling" of plastic waste differs from traditional mechanical recycling in that it aims to:', options: ['Simply melt and reshape the same polymer repeatedly', 'Break polymers down into monomers or smaller molecules to build new, often higher-value materials', 'Burn all plastic waste for energy only', 'Avoid using any catalysts'], correct: 1, exp: 'Chemical upcycling uses catalysts to depolymerise plastic waste into building blocks that can be reassembled into new materials, sidestepping the quality loss that limits repeated mechanical recycling.' },
+    { topic: 'Carbon capture', q: 'Direct air capture technologies aim to:', options: ['Remove carbon dioxide directly from the atmosphere using chemical sorbents', 'Only capture CO2 at the smokestack of power plants', 'Convert atmospheric nitrogen into carbon compounds', 'Increase atmospheric CO2 for agricultural use'], correct: 0, exp: 'Unlike point-source capture at a smokestack, direct air capture pulls the much more dilute CO2 present in ambient air, using sorbents or solvents that bind and later release the gas for storage or use.' },
+    { topic: 'Artificial photosynthesis', q: 'Artificial photosynthesis research aims to use sunlight to:', options: ['Only heat water for steam power', 'Split water and/or reduce CO2 into useful fuels, mimicking natural photosynthesis', 'Directly generate electricity with no chemical intermediate', 'Replace all plant life entirely'], correct: 1, exp: 'The goal is to store solar energy in chemical bonds, much as plants do, by splitting water into hydrogen and oxygen or converting CO2 into fuels like methanol.' },
+    { topic: 'Battery chemistry', q: 'Sodium-ion batteries are being developed as a complement to lithium-ion batteries primarily because sodium is:', options: ['A rarer and more expensive element than lithium', 'More abundant and cheaper, though currently offering lower energy density', 'Only usable in extremely small batteries', 'Not capable of forming stable ions'], correct: 1, exp: "Sodium's abundance and lower cost make it attractive for large-scale or stationary storage, even though sodium-ion cells currently trail lithium-ion in energy density." },
+    { topic: 'Quantum biology', q: 'Some research into photosynthetic light-harvesting complexes has investigated whether quantum coherence effects contribute to:', options: ['Efficient and rapid transfer of absorbed energy to reaction centres', 'The colour of chlorophyll alone', 'DNA replication fidelity', 'Protein folding speed exclusively'], correct: 0, exp: 'This remains an active and debated area of quantum biology research, examining whether wave-like energy transfer contributes meaningfully to photosynthetic efficiency.' },
+    { topic: 'Chemical space', q: 'Estimates of the total number of possible drug-like small molecules ("chemical space") suggest a number on the order of:', options: ['A few thousand', 'A few million', 'Roughly 10^60, vastly more than could ever be synthesised or tested', 'Exactly equal to the number of atoms in the universe'], correct: 2, exp: 'The combinatorial possibilities for drug-like organic molecules are so vast that only a minuscule fraction has ever been made, which is a major motivation for computational screening and generative design.' },
+    { topic: 'Green ammonia', q: 'Green ammonia synthesis approaches aim to reduce the carbon footprint of nitrogen fixation mainly by:', options: ['Powering the Haber-Bosch process, or an alternative process, using renewable electricity or hydrogen', 'Eliminating the need for nitrogen entirely', 'Using only fossil fuel-derived hydrogen', 'Increasing the reaction temperature further'], correct: 0, exp: 'Because conventional ammonia synthesis relies heavily on fossil-fuel-derived hydrogen and energy, green ammonia routes substitute renewable electricity or green hydrogen to cut the associated carbon emissions.' },
+    { topic: 'Systems chemistry', q: 'Systems chemistry studies self-replicating and self-assembling molecular networks primarily to explore:', options: ['How individual, isolated reactions proceed in a vacuum', 'How complex, life-like behaviour might emerge from interacting chemical networks', 'Only the structure of single crystals', 'The taxonomy of named organic reactions'], correct: 1, exp: 'Rather than studying one reaction in isolation, systems chemistry looks at how networks of interacting molecules can give rise to emergent properties like self-replication, a key question for understanding how life could have begun.' },
+    { topic: 'High-throughput chemistry', q: 'A recognised challenge in reproducibility across chemistry labs is that:', options: ['Chemical reactions are always perfectly reproducible regardless of conditions', 'Subtle, often unreported variables (glassware, trace impurities, stirring) can significantly affect reaction outcomes', 'Reproducibility is not a concern in experimental chemistry', 'All published reactions include every variable needed for exact replication'], correct: 1, exp: 'Small, easily overlooked experimental details can meaningfully change reaction outcomes, which is part of why reproducing published syntheses exactly can be surprisingly difficult.' },
+    { topic: 'Autonomous labs', q: '"Self-driving laboratories" combine robotics and machine learning to:', options: ['Eliminate the need for any chemical theory', 'Autonomously plan, run, and analyse experiments in iterative optimisation loops', 'Only perform data entry tasks', 'Replace all safety protocols'], correct: 1, exp: 'These platforms use algorithms to choose the next experiment based on previous results, then execute it robotically, closing the loop between hypothesis, experiment, and analysis with minimal human intervention.' },
+    { topic: 'Beyond-lithium batteries', q: 'A major challenge for lithium-sulfur batteries, despite their high theoretical energy density, is:', options: ["Sulfur's high cost", 'The dissolution of intermediate polysulfides, which degrades battery life', "Sulfur's inability to conduct any current under any conditions", 'The complete absence of any commercial interest'], correct: 1, exp: 'Soluble lithium polysulfide intermediates can migrate between electrodes during cycling, causing capacity fade — one of the central engineering problems researchers are still working to solve.' }
+  ],
+  extreme: [
+    { topic: 'Astrochemistry', q: 'Radio and infrared telescopes have detected which of the following in the interstellar medium?', options: ['Only simple diatomic molecules like H2', 'Complex organic molecules, including sugars and prebiotic precursors', 'No molecules at all, only free atoms', 'Only noble gases'], correct: 1, exp: 'Hundreds of molecular species have been identified in interstellar space and circumstellar envelopes, including complex organics such as glycolaldehyde, a simple sugar.' },
+    { topic: 'High-pressure chemistry', q: 'Diamond anvil cells are used in high-pressure chemistry to:', options: ['Melt samples using only heat', 'Compress tiny samples to extreme pressures, sometimes creating novel compounds not found at ambient conditions', 'Only measure electrical conductivity', 'Generate a vacuum'], correct: 1, exp: 'By squeezing a sample between two diamond tips, researchers can reach pressures comparable to planetary interiors, revealing new phases and bonding arrangements not accessible at everyday pressure.' },
+    { topic: 'Superheavy elements', q: 'As of the most recent confirmed discoveries, the element with the highest confirmed atomic number on the periodic table is:', options: ['Uranium (92)', 'Plutonium (94)', 'Oganesson (118)', 'An element with atomic number above 120'], correct: 2, exp: 'Oganesson, with atomic number 118, remains the heaviest confirmed element; attempts to synthesise element 119 are ongoing but have not yet been confirmed.' },
+    { topic: 'Extremophile biochemistry', q: 'Extremophile organisms found in environments like deep-sea hydrothermal vents or acidic hot springs have adapted biochemistry that:', options: ['Is chemically identical to that of all other organisms with no adaptation', 'Includes stabilised proteins and membranes that function under extreme temperature, pressure, or pH', 'Excludes the use of any enzymes', 'Relies entirely on silicon-based biochemistry'], correct: 1, exp: 'Extremophiles rely on structurally reinforced proteins, altered membrane lipids, and specialised enzymes that remain folded and functional under conditions that would denature typical biomolecules.' },
+    { topic: 'Origin of life hypotheses', q: 'The alkaline hydrothermal vent hypothesis for the origin of life proposes that early biochemistry may have been driven by:', options: ['Ultraviolet radiation at the ocean surface only', 'Natural proton gradients and mineral catalysis at vent structures', 'Lightning strikes in the atmosphere exclusively', 'Meteorite impacts delivering finished, fully-formed cells'], correct: 1, exp: 'This hypothesis suggests that porous mineral structures at alkaline vents could have provided natural proton gradients and catalytic surfaces resembling the energy-harvesting machinery found in modern cells.' },
+    { topic: 'Cosmochemistry', q: 'Analysis of the Murchison meteorite provided key evidence that:', options: ['Amino acids can form through abiotic chemical processes in space', 'Life exists on other planets confirmed directly', 'All meteorites contain DNA', 'Organic molecules cannot survive atmospheric entry'], correct: 0, exp: 'The Murchison meteorite, which fell in Australia in 1969, was found to contain dozens of amino acids formed by non-biological processes, supporting the idea that organic building blocks can form abiotically in space.' },
+    { topic: 'Nuclear chemistry', q: 'The "island of stability" in nuclear chemistry refers to a hypothesised region of the chart of nuclides where:', options: ['All elements are perfectly stable forever', 'Certain superheavy nuclei, with specific "magic" proton and neutron numbers, may have unusually long half-lives compared to their neighbours', 'No new elements can ever be synthesised', 'Elements become gases at room temperature'], correct: 1, exp: 'Nuclear shell theory predicts that specific combinations of protons and neutrons could confer extra stability on certain superheavy nuclei, potentially giving them far longer half-lives than nearby isotopes.' },
+    { topic: 'Enzyme catalysis', q: 'Quantum tunnelling has been proposed to contribute to some enzyme-catalysed reactions by:', options: ['Allowing a proton or hydrogen atom to cross an energy barrier without having the classical energy to fully surmount it', 'Eliminating the need for any activation energy in all reactions', 'Only occurring at extremely high temperatures', 'Preventing any reaction from occurring'], correct: 0, exp: 'For light particles like hydrogen, quantum tunnelling can let a proton pass through, rather than over, an energy barrier, and this effect has been detected in the kinetics of several enzyme-catalysed hydrogen transfer reactions.' },
+    { topic: 'Planetary atmospheric chemistry', q: 'The 2020 announcement of a possible phosphine signature in the Venusian atmosphere sparked interest because phosphine:', options: ['Is only produced by known geological processes with no biological association', 'Is, on Earth, primarily associated with biological or industrial sources, though its detection and interpretation on Venus remain scientifically debated', 'Was immediately confirmed as definitive proof of life', 'Cannot be detected by any spectroscopic method'], correct: 1, exp: 'The original detection sparked significant follow-up study and debate over both the robustness of the spectroscopic signal and possible abiotic explanations, and the question remains an active area of research rather than settled science.' },
+    { topic: 'Radiation chemistry', q: 'Radiation chemistry is particularly important for:', options: ['Understanding and managing the long-term behaviour of nuclear waste and reactor materials', 'Only cooking food', 'Determining room temperature only', 'Studying molecules that never interact with radiation'], correct: 0, exp: 'Understanding how ionising radiation alters chemical bonds and generates reactive species is essential for predicting the degradation of reactor materials and safely managing nuclear waste over long timescales.' },
+    { topic: 'Ultra-cold chemistry', q: 'Researchers studying chemical reactions at ultra-cold temperatures, near absolute zero, are primarily interested in:', options: ['Speeding up reactions to industrial rates', 'Observing quantum mechanical effects on reaction dynamics that are masked by thermal motion at higher temperatures', 'Preventing any molecular motion permanently', 'Replacing all catalysts with solid ice'], correct: 1, exp: 'At ultra-low temperatures, quantum effects like tunnelling and matter-wave behaviour become dominant and experimentally observable in ways that thermal motion normally obscures at room temperature.' },
+    { topic: 'Mineral evolution', q: 'The "mineral evolution" hypothesis proposes that Earth\'s mineral diversity increased over geological time partly because:', options: ['Minerals are entirely unaffected by biological processes', 'Biological activity, such as the rise of atmospheric oxygen, enabled new mineral-forming chemical pathways', 'The number of elements on Earth has increased since its formation', 'All minerals present today existed since Earth\'s formation with no change'], correct: 1, exp: 'The Great Oxidation Event, driven by photosynthetic life, is thought to have enabled the formation of hundreds of new oxidised mineral species that could not have existed in an oxygen-poor early atmosphere.' },
+    { topic: 'Astrochemistry techniques', q: 'Molecules in the interstellar medium are primarily identified by astronomers using:', options: ['Direct sample collection and return missions for every molecule', 'Their characteristic rotational and vibrational spectral signatures detected by radio and infrared telescopes', 'Visual inspection through optical telescopes alone', 'Only mass spectrometry aboard orbiting spacecraft'], correct: 1, exp: 'Each molecule has a distinctive fingerprint of rotational and vibrational transitions, which radio and infrared telescopes can detect remotely across vast interstellar distances.' },
+    { topic: 'Exotic states of matter', q: 'Under the extreme pressures found deep inside gas giant planets like Jupiter, hydrogen is theorised to transition into a:', options: ['Solid ionic crystal only', 'Metallic liquid state, with delocalised electrons giving it electrical conductivity', 'Simple diatomic gas identical to surface conditions', 'Purely covalent polymer'], correct: 1, exp: "At the immense pressures inside gas giants, hydrogen is thought to become metallic, with delocalised electrons that conduct electricity, a state also linked to Jupiter's strong magnetic field." },
+    { topic: 'Astrobiology targets', q: 'Icy moons such as Europa and Enceladus are of particular interest in prebiotic and astrobiological chemistry because they are believed to have:', options: ['Surface temperatures too hot for any chemistry', 'Subsurface liquid water oceans that could potentially support chemistry relevant to life', 'Atmospheres identical to Earth\'s', 'No detectable chemical elements at all'], correct: 1, exp: 'Evidence of subsurface liquid water oceans, kept liquid by tidal heating, makes these moons compelling targets for studying whether the chemistry needed for life could exist beyond Earth.' }
+  ],
+  method: [
+    { topic: 'Quantum computing chemistry', q: 'A major motivation for applying quantum computers to chemistry is that they could, in principle:', options: ['Replace the need for any experimental chemistry', 'Simulate certain quantum many-body systems, like strongly correlated electrons, more efficiently than classical computers', 'Only perform basic arithmetic faster', 'Eliminate the uncertainty principle'], correct: 1, exp: 'Because quantum computers natively represent quantum states, they are theorised to eventually simulate strongly correlated electronic systems, which are exponentially hard for classical computers, more efficiently.' },
+    { topic: 'Machine learning potentials', q: '"Foundation models" or universal machine-learned interatomic potentials aim to:', options: ['Work accurately across a wide range of chemical systems without retraining for each specific molecule', 'Only function for a single, specific molecule they were trained on', 'Replace the periodic table entirely', 'Eliminate the need for any experimental validation whatsoever'], correct: 0, exp: 'Trained on very large and diverse datasets, these models aim to generalise across many elements and chemical environments, reducing the need to train a new, narrow model for every system studied.' },
+    { topic: 'Autonomous experimentation', q: 'A key advantage claimed for "self-driving laboratories" that combine robotics and AI is their ability to:', options: ['Explore experimental parameter spaces more systematically and rapidly than manual trial-and-error', 'Guarantee a successful outcome for every single experiment attempted', 'Operate with no human oversight or safety review whatsoever', 'Eliminate the need for any hypothesis'], correct: 0, exp: 'By combining algorithmic experiment selection with robotic execution, these platforms can search large parameter spaces far faster and more systematically than a researcher manually testing one condition at a time.' },
+    { topic: 'Systems chemistry', q: 'Systems chemistry differs from traditional synthetic chemistry in that it focuses more on:', options: ['A single isolated reaction between two pure reagents', 'Networks of interacting molecules and how collective, emergent behaviour arises from those interactions', 'Only naming conventions for organic compounds', 'Purely theoretical mathematics with no chemical relevance'], correct: 1, exp: 'Rather than isolating one clean reaction, systems chemistry studies how many components interacting simultaneously can give rise to emergent, life-like behaviours such as self-replication.' },
+    { topic: 'Generative chemistry', q: 'Generative machine learning models used for molecular design are trained to:', options: ['Only memorise and reproduce known molecules exactly', 'Propose novel molecular structures with desired properties by learning patterns from chemical data', 'Physically synthesise the molecules they propose', 'Replace the need for any property prediction'], correct: 1, exp: 'These models learn the statistical patterns of what makes molecules stable, synthesisable, or bioactive, then generate new candidate structures that share those patterns, which chemists still need to synthesise and test.' },
+    { topic: 'Bonding theory', q: 'The Quantum Theory of Atoms in Molecules (QTAIM), developed by Richard Bader, analyses chemical bonding by examining:', options: ['The topology of the electron density distribution', 'Only the positions of atomic nuclei', 'Molecular colour under visible light', 'The taste of a compound'], correct: 0, exp: 'QTAIM defines bonds and atomic boundaries directly from mathematical features of the electron density, offering a rigorously defined, alternative lens on bonding compared to more traditional orbital-based pictures.' },
+    { topic: 'Reproducibility', q: 'So-called "dark reactions" in high-throughput chemistry refer to:', options: ['Reactions performed only at night', 'Failed or unsuccessful reaction outcomes that go unpublished, skewing the data available for training predictive models', 'Reactions that produce black-coloured products exclusively', 'Reactions that cannot be observed with any instrument'], correct: 1, exp: 'Because chemistry literature disproportionately reports successful reactions, machine learning models trained only on published data can miss valuable information encoded in failed attempts.' },
+    { topic: 'Multiscale modelling', q: 'Multiscale modelling in computational chemistry aims to connect:', options: ['Only two identical length scales redundantly', 'Quantum mechanical, molecular, and larger continuum-level descriptions within a single simulation framework', 'Chemistry with no connection to physics whatsoever', 'Only two-dimensional drawings of molecules'], correct: 1, exp: 'By linking descriptions at different length and time scales, multiscale models can capture phenomena, like a catalytic active site embedded in a bulk material, that no single-scale method could handle alone.' },
+    { topic: 'Materials discovery', q: 'High-throughput computational screening for new materials typically involves:', options: ['Manually synthesising every candidate material first', 'Rapidly simulating the properties of many candidate structures computationally to prioritise the most promising for experimental testing', 'Testing only one candidate material per year', 'Ignoring all existing materials databases'], correct: 1, exp: 'Computational screening lets researchers evaluate thousands of hypothetical materials in silico, narrowing a huge search space down to a shortlist worth the time and cost of experimental synthesis.' },
+    { topic: 'Explainable AI', q: 'A key concern with "black-box" machine learning models in chemistry is that:', options: ['They are always completely interpretable by design', 'Their predictions can be difficult to interpret mechanistically, making it hard to trust or learn from them', 'They never make any errors', 'They cannot be used for any chemical prediction'], correct: 1, exp: "A model can predict accurately without revealing why, which limits chemists' ability to extract mechanistic insight or trust predictions in unfamiliar regions of chemical space — driving interest in explainable AI methods." },
+    { topic: 'Synthetic biology', q: 'Research into "minimal genome" organisms aims to determine:', options: ['The maximum possible number of genes an organism could have', 'The smallest set of genes sufficient to sustain independent life, informing synthetic biology and artificial cell design', 'How to eliminate all genetic material entirely', 'The genome of only extinct organisms'], correct: 1, exp: 'By systematically removing non-essential genes, researchers aim to define a minimal, functional genetic "parts list" for life, providing a foundation for engineering simplified synthetic organisms.' },
+    { topic: 'Mechanochemistry', q: 'Mechanochemistry drives chemical reactions primarily using:', options: ['Mechanical force, such as grinding or milling, rather than heat or light', 'Only intense electromagnetic radiation', 'Extremely low temperatures exclusively', 'High voltage electrical discharge only'], correct: 0, exp: 'Ball milling and other mechanochemical techniques can drive reactions in the solid state, often reducing or eliminating the need for solvents compared to conventional solution-phase synthesis.' },
+    { topic: 'Photopharmacology', q: 'Photopharmacology aims to develop drugs whose activity can be:', options: ['Permanently fixed and unchangeable after synthesis', 'Switched on or off with specific wavelengths of light, allowing precise spatial and temporal control', 'Controlled only by changing the patient\'s diet', 'Activated exclusively by radioactive decay'], correct: 1, exp: 'By incorporating light-responsive molecular switches, photopharmacology aims to activate or deactivate a drug\'s effect only where and when light is applied, potentially reducing off-target side effects.' },
+    { topic: 'Drug discovery methods', q: 'DNA-encoded library (DEL) technology accelerates drug discovery by:', options: ['Attaching a unique DNA "barcode" to each small molecule in a huge combinatorial library, enabling identification of active hits via sequencing', "Directly editing a patient's DNA to cure disease", 'Replacing all small-molecule drugs with gene therapies', 'Testing only a single compound at a time'], correct: 0, exp: 'Each small molecule in a DEL carries a unique DNA tag, so after screening billions of compounds against a target simultaneously, sequencing the DNA tags of surviving binders reveals which structures were active.' },
+    { topic: 'Reproducible synthesis', q: 'The concept of a "chemputer," or digitised chemical synthesis platform, aims to:', options: ['Encode chemical synthesis procedures in a standardised digital format that a robotic platform can execute reproducibly', 'Replace all chemists with a single simple recipe book', 'Only work for inorganic reactions', 'Eliminate the need for any safety considerations'], correct: 0, exp: 'This approach seeks to make published syntheses more directly and reproducibly executable by translating reaction steps into a machine-readable, standardised language that a robotic platform can follow precisely.' }
+  ]
+};
+
+const PASS_THRESHOLD = 0.7;
+
+/* ===================== STATE ===================== */
+
+let state = {
+  screen: 'select',      // 'select' | 'quiz' | 'result'
+  tierIndex: 0,
+  order: [],
+  qIndex: 0,
+  correctCount: 0,
+  answered: false,
+  selectedOption: null,
+  currentOptions: [],
+  unlocked: [true, true, true, true, true, true, true, true, true],
+  totalScore: 0,
+};
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function setTierTheme(tier) {
+  document.documentElement.style.setProperty('--tier-color', tier.color);
+  document.documentElement.style.setProperty('--tier-color-dim', tier.dimVar);
+}
+
+/* ===================== RENDER: SELECT ===================== */
+
+function renderSelect() {
+  setTierTheme(TIERS[0]);
+  const stage = document.getElementById('stage');
+  stage.innerHTML = `
+    <div class="brand">
+      <div class="brand-mark">
+        ${orbitIcon()}
+        <div>
+          <div class="brand-name">Valence</div>
+          <div class="brand-tag">a chemistry ascent</div>
+        </div>
+      </div>
+      <div class="score-pill">Score ${state.totalScore}</div>
+    </div>
+    <p class="intro-copy">Six electron shells, six levels of chemistry. Fill a shell by scoring at least 70% to unlock the next — starting from GCSE fundamentals, climbing through degree and doctoral theory, and out into postdoctoral research, PI-level frontiers, and the field's landmark Nobel breakthroughs.</p>
+    <div class="shell-list">
+      ${TIERS.map((t, i) => shellCardHtml(t, i)).join('')}
+    </div>
+    <div class="footnote">K → L → M → N → O → P shell, same as electron configuration filling outward</div>
+  `;
+
+  TIERS.forEach((t, i) => {
+    const el = document.getElementById('shell-' + i);
+    if (el && state.unlocked[i]) {
+      el.addEventListener('click', () => startTier(i));
+    }
+  });
+}
+
+function shellCardHtml(tier, index) {
+  const locked = !state.unlocked[index];
+  const best = tier.best !== undefined ? tier.best : null;
+  let statusHtml;
+  if (locked) {
+    statusHtml = `<span class="shell-status locked-text">Locked</span>`;
+  } else if (best !== null) {
+    statusHtml = `<span class="shell-status">Best ${best}%</span>`;
+  } else {
+    statusHtml = `<span class="shell-status">Start →</span>`;
+  }
+  return `
+    <div class="shell-card ${locked ? 'locked' : ''}" id="shell-${index}" style="--shell-color:${tier.color}">
+      <div class="shell-glyph">${tier.shell}</div>
+      <div class="shell-info">
+        <div class="shell-name">${tier.name}</div>
+        <div class="shell-desc">${tier.desc}</div>
+      </div>
+      ${statusHtml}
+    </div>
+  `;
+}
+
+function orbitIcon() {
+  return `<svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+    <circle cx="17" cy="17" r="2.4" fill="#EDE9DF"/>
+    <ellipse cx="17" cy="17" rx="15" ry="6.5" stroke="#4FB477" stroke-width="1.2" fill="none"/>
+    <ellipse cx="17" cy="17" rx="15" ry="6.5" stroke="#E8935B" stroke-width="1.2" fill="none" transform="rotate(60 17 17)"/>
+    <ellipse cx="17" cy="17" rx="15" ry="6.5" stroke="#A187E0" stroke-width="1.2" fill="none" transform="rotate(120 17 17)"/>
+  </svg>`;
+}
+
+/* ===================== QUIZ FLOW ===================== */
+
+function startTier(index) {
+  state.screen = 'quiz';
+  state.tierIndex = index;
+  state.order = shuffle(QUESTIONS[TIERS[index].id]);
+  state.qIndex = 0;
+  state.correctCount = 0;
+  setTierTheme(TIERS[index]);
+  renderQuestion();
+}
+
+function renderQuestion() {
+  state.answered = false;
+  state.selectedOption = null;
+  const tier = TIERS[state.tierIndex];
+  const q = state.order[state.qIndex];
+  const opts = q.options.map((text, i) => ({ text, isCorrect: i === q.correct }));
+  state.currentOptions = shuffle(opts);
+
+  const stage = document.getElementById('stage');
+  stage.innerHTML = `
+    <div class="quiz-header">
+      <span class="tier-badge">${tier.shell}-SHELL · ${tier.name}</span>
+      <div class="electron-track">${electronDots()}</div>
+    </div>
+    <div class="question-card">
+      <div class="topic-label">${q.topic}</div>
+      <div class="question-text">${q.q}</div>
+    </div>
+    <div class="options" id="options"></div>
+    <div id="feedback-area"></div>
+  `;
+
+  const optionsEl = document.getElementById('options');
+  const keys = ['A', 'B', 'C', 'D'];
+  state.currentOptions.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-key">${keys[i]}</span><span>${opt.text}</span>`;
+    btn.addEventListener('click', () => selectOption(i));
+    optionsEl.appendChild(btn);
+  });
+}
+
+function electronDots() {
+  const total = state.order.length;
+  let html = '';
+  for (let i = 0; i < total; i++) {
+    let cls = 'electron';
+    if (i < state.qIndex) cls += ' filled';
+    if (i === state.qIndex) cls += ' current';
+    html += `<div class="${cls}"></div>`;
+  }
+  return html;
+}
+
+function selectOption(i) {
+  if (state.answered) return;
+  state.answered = true;
+  state.selectedOption = i;
+  const q = state.order[state.qIndex];
+  const chosen = state.currentOptions[i];
+  const isCorrect = chosen.isCorrect;
+  if (isCorrect) {
+    state.correctCount++;
+    state.totalScore++;
+  }
+
+  const buttons = document.querySelectorAll('.option-btn');
+  buttons.forEach((btn, idx) => {
+    btn.disabled = true;
+    const opt = state.currentOptions[idx];
+    if (opt.isCorrect) {
+      btn.classList.add('correct');
+    } else if (idx === i) {
+      btn.classList.add('incorrect');
+    } else {
+      btn.classList.add('dimmed');
+    }
+  });
+
+  const feedbackArea = document.getElementById('feedback-area');
+  feedbackArea.innerHTML = `
+    <div class="feedback ${isCorrect ? 'correct' : 'incorrect'}">
+      <span class="feedback-verdict">${isCorrect ? 'Correct' : 'Not quite'}</span>
+      ${q.exp}
+    </div>
+    <button class="next-btn" id="next-btn">${state.qIndex === state.order.length - 1 ? 'See results' : 'Next question'}</button>
+  `;
+  document.getElementById('next-btn').addEventListener('click', advance);
+}
+
+function advance() {
+  if (state.qIndex < state.order.length - 1) {
+    state.qIndex++;
+    renderQuestion();
+  } else {
+    finishTier();
+  }
+}
+
+function finishTier() {
+  state.screen = 'result';
+  const tier = TIERS[state.tierIndex];
+  const total = state.order.length;
+  const pct = Math.round((state.correctCount / total) * 100);
+  const passed = (state.correctCount / total) >= PASS_THRESHOLD;
+  tier.best = tier.best !== undefined ? Math.max(tier.best, pct) : pct;
+
+  if (passed && state.tierIndex + 1 < TIERS.length) {
+    state.unlocked[state.tierIndex + 1] = true;
+  }
+
+  const stage = document.getElementById('stage');
+  const isLast = state.tierIndex === TIERS.length - 1;
+
+  let message;
+  if (passed && isLast) {
+    message = "Full ascent complete. You've cleared every shell from GCSE fundamentals to doctoral chemistry.";
+  } else if (passed) {
+    message = `${Math.round(PASS_THRESHOLD*100)}% or higher clears a shell — the ${TIERS[state.tierIndex+1].shell}-shell (${TIERS[state.tierIndex+1].name}) is now unlocked.`;
+  } else {
+    message = `A shell needs ${Math.round(PASS_THRESHOLD*100)}% to unlock the next level. Have another go — the questions will come round in a new order.`;
+  }
+
+  stage.innerHTML = `
+    <div class="brand">
+      <div class="brand-mark">${orbitIcon()}<div><div class="brand-name">Valence</div><div class="brand-tag">a chemistry ascent</div></div></div>
+      <div class="score-pill">Score ${state.totalScore}</div>
+    </div>
+    <div class="result-wrap">
+      <div class="result-ring"><div class="result-pct">${pct}%</div><div class="result-frac">${state.correctCount} / ${total}</div></div>
+      <div class="result-title">${passed ? 'Shell filled' : 'Shell incomplete'}</div>
+      <p class="result-msg">${message}</p>
+      <div class="result-actions">
+        <button class="btn-secondary" id="retry-btn">Retry this shell</button>
+        ${passed && !isLast ? `<button class="btn-primary" id="next-tier-btn">Continue to ${TIERS[state.tierIndex+1].shell}-shell</button>` : ''}
+        ${(!passed || isLast) ? `<button class="btn-primary" id="home-btn">Back to shells</button>` : ''}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('retry-btn').addEventListener('click', () => startTier(state.tierIndex));
+  const nextBtn = document.getElementById('next-tier-btn');
+  if (nextBtn) nextBtn.addEventListener('click', () => startTier(state.tierIndex + 1));
+  const homeBtn = document.getElementById('home-btn');
+  if (homeBtn) homeBtn.addEventListener('click', () => { state.screen = 'select'; renderSelect(); });
+}
+
+/* ===================== INIT ===================== */
+renderSelect();
+</script>
+</body>
+</html>
